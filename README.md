@@ -13,7 +13,7 @@ The objective is to forecast weekly incident counts and average **call-to-arriva
 
 **[Explore the live NYC EMS forecasting app](https://01a206d9-e053-629e-cd8f-364c84d72eb5.share.connect.posit.cloud/)**
 
-The interactive Shiny app lets visitors explore weekly EMS incident demand and call-to-arrival response times, select emergency categories and time ranges, compare forecasts, and view uncertainty intervals. The app is a companion demonstration; its displayed models and projections may differ from the final model selections documented below. If the app is not publicly accessible, confirm the Posit deployment sharing settings.
+This companion Shiny application provides an interactive way to explore the NYC EMS forecasting project. The app may use model settings or results that differ from the detailed analysis below. Availability depends on the Posit deployment and its sharing settings.
 
 ## Data
 
@@ -25,6 +25,22 @@ The interactive Shiny app lets visitors explore weekly EMS incident demand and c
 - **Train/test split:** First **618 weeks** for training (through September 15, 2025), followed by a **52-week holdout** (September 22, 2025–September 14, 2026).
 
 **Important demand definition:** The *classified total* forecast is built from the two classified categories. The source's overall `Total_Incidents` includes 23 incidents without those classifications, so it is not identical to classified demand. Independently fitted total and category forecasts are also **not mathematically reconciled** and need not sum exactly.
+
+## Repository Organization
+
+The project contains five numbered Quarto analyses that work together. **File 03 is the original demand forecasting analysis; File 04 expands that work rather than replacing it.**
+
+| Analysis file | Purpose |
+|---|---|
+| `code/01_data_cleaning_EDA.qmd` | Clean and examine the EMS data, visualize trends and patterns, and prepare the weekly series. |
+| `code/02_*` | Prepare the chronological training and testing datasets. |
+| `code/03_*` | Develop and evaluate initial EMS incident-demand forecasts, including ARIMA and ETS comparisons. |
+| `code/04_transformation_cv_followup.qmd` | Extend demand forecasting with additional model tuning, rolling-origin cross-validation, multi-horizon checks, and updated projections. |
+| `code/05_response_time_forecasting.qmd` | Analyze and forecast call-to-arrival response times, including model validation. |
+
+The entries with `*` are filename patterns, since the exact filenames for Files 02 and 03 should be confirmed against the repository. The results for Files 03 and 04 use different evaluation procedures; their error measures should not be treated as directly interchangeable.
+
+Supporting project folders include `data/raw/` for source data and `data/processed/` for cleaned weekly series and modeling inputs.
 
 ## Analysis Workflow
 
@@ -49,7 +65,7 @@ The multi-horizon validation selected the following models for the three demand 
 
 The overall demand projections are broadly stable over the forecast horizon; longer-horizon uncertainty increases. The total classified forecast is fitted separately from the two category forecasts, so the displayed estimates do not add up exactly.
 
-**Main analysis file:** `04_transformation_cv_followup.qmd` (use its current path within the repository).
+**Demand forecasting analyses:** `code/03_*` contains the initial models and original holdout comparisons; `code/04_transformation_cv_followup.qmd` contains the expanded validation and forecast results shown in the table above.
 
 ## Forecast Results: EMS Response Times
 
@@ -62,7 +78,7 @@ Response time refers to **average time from the 911 call until an EMS unit arriv
 
 The life-threatening estimate decreases modestly over the first few weeks before stabilizing; the non-life-threatening point forecast remains approximately flat. Both models show increasing uncertainty at longer horizons. These are forecasts **relative to the September 2026 data cutoff**, not statements that those calendar dates are still in the future.
 
-**Main analysis file:** `05_response_time_forecasting.qmd` (use its current path within the repository).
+**Response-time forecasting analysis:** `code/05_response_time_forecasting.qmd`.
 
 ## Historical Planning Insight
 
@@ -77,16 +93,18 @@ These weeks had just **34 incidents** difference, yet average call-to-arrival ti
 
 ## Reproducing the Analysis
 
-This project uses **R**, **Quarto**, and the **fpp3 / tidyverts** forecasting ecosystem. Open the repository in RStudio or Posit, install the packages referenced by each `.qmd` file, confirm the processed-data input paths, and render the analysis documents in the order required by the repository workflow.
+This project uses **R**, **Quarto**, and the **fpp3 / tidyverts** forecasting ecosystem. Open the repository in RStudio or Posit, install the packages referenced in the `.qmd` files, and confirm the raw and processed data paths. Work through Files **01–05 in order**, since the later analyses build on data preparation and earlier forecasting work.
+
+For example, from the repository root, the expanded demand and response-time reports can be rendered as:
 
 ```bash
-quarto render 04_transformation_cv_followup.qmd
-quarto render 05_response_time_forecasting.qmd
+quarto render code/04_transformation_cv_followup.qmd
+quarto render code/05_response_time_forecasting.qmd
 ```
 
-The commands above assume both files are in the current working directory; adjust paths to match the checked-out repository. The cross-validation searches can be computationally intensive.
+Render Files 01–03 using their actual repository filenames first, and check relative paths if rendering from a different working directory. The larger cross-validation searches can take additional computation time.
 
-## Expanded Validation and Model Selection
+## How the Additional Validation Builds on the Initial Models
 
 - Expanded ARIMA and ETS configuration searches for demand and response-time forecasting.
 - Added one-week-ahead rolling-origin comparisons and longer 1-, 4-, 12-, and 52-week forecast checks.
@@ -106,4 +124,8 @@ The commands above assume both files are in the current working directory; adjus
 
 - **Data:** [NYC Open Data, 911 End-to-End Data](https://data.cityofnewyork.us/Public-Safety/911-End-to-End-Data/t7p9-n9dy).
 - **Course:** ADS-506, Applied Time-Series Analysis, University of San Diego (Fall 2026).
-- **Team:** Christopher Andra (data preparation/exploration and additional validation), Daniel Lopez (demand forecasting), Danitza Loya (response-time forecasting). The expanded model tuning and validation results in this README reflect the updated analysis.
+- **Team:** Christopher Andra (data preparation/exploration and additional validation), Daniel Lopez (demand forecasting), Danitza Loya (response-time forecasting). The expanded model tuning and validation results in this README reflect the updated analysis. Review the final code and published report together to ensure the same results are represented.
+
+## AI-Assisted Development
+
+ChatGPT and OpenAI Codex assisted with portions of code development, troubleshooting, visualization, and documentation. The team is responsible for reviewing the data, methods, calculations, and interpretations and following course requirements for disclosure.
