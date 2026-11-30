@@ -126,6 +126,6 @@ Render Files 01–03 using their actual repository filenames first, and check re
 - **Course:** ADS-506, Applied Time-Series Analysis, University of San Diego (Fall 2026).
 - **Team:** Christopher Andra (data preparation/exploration and additional validation), Daniel Lopez (demand forecasting), Danitza Loya (response-time forecasting). The expanded model tuning and validation results in this README reflect the updated analysis. Review the final code and published report together to ensure the same results are represented.
 
-## AI-Assisted Development
+### AI-Assisted Development
 
-ChatGPT and OpenAI Codex assisted with portions of code development, troubleshooting, visualization, and documentation. The team is responsible for reviewing the data, methods, calculations, and interpretations and following course requirements for disclosure.
+AI-assisted tools were used to support aspects of code development, troubleshooting, explanation, editing, readability, and improving visualizations. The team remains responsible for verifying the methods, results, and interpretations.
