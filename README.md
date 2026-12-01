@@ -28,17 +28,18 @@ This companion Shiny application provides an interactive way to explore the NYC 
 
 ## Repository Organization
 
-The project contains five numbered Quarto analyses that work together. **File 03 is the original demand forecasting analysis; File 04 expands that work rather than replacing it.**
+The project contains five numbered Quarto analyses that work together.
 
 | Analysis file | Purpose |
 |---|---|
-| `code/01_data_cleaning_EDA.qmd` | Clean and examine the EMS data, visualize trends and patterns, and prepare the weekly series. |
-| `code/02_*` | Prepare the chronological training and testing datasets. |
-| `code/03_*` | Develop and evaluate initial EMS incident-demand forecasts, including ARIMA and ETS comparisons. |
-| `code/04_transformation_cv_followup.qmd` | Extend demand forecasting with additional model tuning, rolling-origin cross-validation, multi-horizon checks, and updated projections. |
-| `code/05_response_time_forecasting.qmd` | Analyze and forecast call-to-arrival response times, including model validation. |
+| `code/01_data_cleaning_EDA.qmd` | Clean and explore EMS data, visualize trends, and prepare the weekly series. |
+| `code/02_train_test_split.qmd` | Prepare the chronological training and testing datasets. |
+| `code/03_ems_demand_forecasting.qmd` | Develop and evaluate initial EMS demand forecasts using ARIMA and ETS models. |
+| `code/04_transformation_cv_followup.qmd` | Expand demand forecasting with model tuning, rolling-origin cross-validation, multi-horizon evaluation, and updated forecasts. |
+| `code/05_response_time_forecasting.qmd` | Analyze and forecast EMS call-to-arrival response times, including model validation. |
 
-The entries with `*` are filename patterns, since the exact filenames for Files 02 and 03 should be confirmed against the repository. The results for Files 03 and 04 use different evaluation procedures; their error measures should not be treated as directly interchangeable.
+Files 03 and 04 cover demand forecasting, with File 04 expanding the initial analysis. File 05 focuses on response-time forecasting.
+
 
 Supporting project folders include `data/raw/` for source data and `data/processed/` for cleaned weekly series and modeling inputs.
 
