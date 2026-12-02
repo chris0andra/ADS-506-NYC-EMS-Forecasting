@@ -499,8 +499,25 @@ response_cv_results_valid |>
 ```{r}
 #| include: false
 
-# Create the 2022-onward training dataset
-response_train_recent <- ems_train_ts |>
+
+# Select matching rolling-origin forecast dates
+# using training data only
+response_window_ids <- response_cv |>
+  as_tibble() |>
+  group_by(.id) |>
+  summarise(
+    Last_Training_Week = max(Week),
+    .groups = "drop"
+  ) |>
+  filter(Last_Training_Week >= as.Date("2023-01-02")) |>
+  pull(.id)
+
+# Full-history rolling training windows
+response_full_cv <- response_cv |>
+  filter(.id %in% response_window_ids)
+
+# Recent-history rolling training windows
+response_recent_cv <- response_full_cv |>
   filter(Week >= as.Date("2022-01-01"))
 
 ```
@@ -508,10 +525,16 @@ response_train_recent <- ems_train_ts |>
 ```{r}
 #| include: false
 
-# Fit ETS using the recent training period
-response_recent_fit <- response_train_recent |>
+
+# Fit ETS models using rolling training windows
+response_full_window_fit <- response_full_cv |>
   model(
-    ETS = ETS(Arrival_Seconds)
+    Full_History = ETS(Arrival_Seconds)
+  )
+
+response_recent_fit <- response_recent_cv |>
+  model(
+    Recent_History = ETS(Arrival_Seconds)
   )
 
 ```
@@ -519,33 +542,50 @@ response_recent_fit <- response_train_recent |>
 ```{r}
 #| include: false
 
-# Forecast the test period using the recent-history ETS model
+
+# Generate one-week-ahead forecasts using training data only
+response_full_window_fc <- response_full_window_fit |>
+  forecast(h = 1)
+
 response_recent_fc <- response_recent_fit |>
-  forecast(new_data = ems_test_ts)
+  forecast(h = 1)
+
 
 ```
 
 ```{r}
 #| echo: false
 
-# Calculate recent-history ETS forecast accuracy
-response_recent_accuracy <- response_recent_fc |>
-  accuracy(ems_test_ts) |>
+
+# Calculate training-only accuracy for both models
+response_full_window_accuracy <- response_full_window_fc |>
+  accuracy(
+    ems_train_ts,
+    by = c("Category", ".model")
+  ) |>
   select(Category, .model, RMSE, MAE, MAPE)
 
+response_recent_accuracy <- response_recent_fc |>
+  accuracy(
+    ems_train_ts,
+    by = c("Category", ".model")
+  ) |>
+  select(Category, .model, RMSE, MAE, MAPE)
+
+
 ```
 
 ```{r}
 #| echo: false
+
 
 # Compare full-history and recent-history ETS accuracy
 response_window_accuracy <- bind_rows(
-  response_accuracy |>
-    filter(.model == "ETS") |>
-    mutate(Training_Window = "Full History (2013-2025)"),
+  response_full_window_accuracy |>
+    mutate(Training_Window = "Full History"),
   
   response_recent_accuracy |>
-    mutate(Training_Window = "Recent History (2022-2025)")
+    mutate(Training_Window = "Recent History (2022 onward)")
 ) |>
   select(
     Category,
@@ -555,11 +595,12 @@ response_window_accuracy <- bind_rows(
     MAPE
   )
 
+
 response_window_accuracy |>
   gt() |>
   tab_header(
-    title = "ETS Response-Time Accuracy by Training Window",
-    subtitle = "Life-Threatening vs. Non-Life-Threatening EMS Incidents"
+    title = "Training-Only Cross Validation Accuracy by Training Window",
+    subtitle = "Life-Threatening vs. Non-Life-Threatening EMS Response Times"
   ) |>
   cols_label(
     Category = "Emergency Category",
@@ -584,7 +625,7 @@ response_window_accuracy |>
 
 ```
 
-**Interpretation.** Full-history training produced lower RMSE for both emergency categories. However, recent-history training slightly improved MAPE for non-life-threatening emergencies (18.79% versus 19.79%). Overall, the results were mixed, with no consistent advantage from using only recent data.
+**Interpretation.** One-week-ahead rolling-origin cross-validation showed that models trained using observations from 2022 onward performed slightly better than full-history models for both emergency categories. The recent-history models achieved lower RMSE, MAE, and MAPE values, although the differences were small. These findings suggest that more recent observations may be slightly more useful for predicting short-term EMS response times.
 
 ### 3.3 ARIMA Hyperparameter Tuning for EMS Response Times
 

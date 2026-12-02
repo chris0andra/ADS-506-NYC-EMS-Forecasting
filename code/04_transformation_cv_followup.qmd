@@ -74,24 +74,30 @@ ntl_train |>
 
 ```{r transformation-models}
 
-transformation_models <- ntl_train |>
+transformation_cv <- ntl_train |>
+  stretch_tsibble(.init = 260, .step = 13)
+
+transformation_models <- transformation_cv |>
   model(
     Original = ARIMA(Incidents ~ pdq(0, 1, 1)),
     Log = ARIMA(log(Incidents) ~ pdq(0, 1, 1)),
     Sqrt = ARIMA(sqrt(Incidents) ~ pdq(0, 1, 1))
   )
+
+
 ```
 
 ```{r transformation-accuracy}
 #| results: hide
 
 transformation_fc <- transformation_models |>
-  forecast(new_data = ntl_test)
+  forecast(h = 1)
 
 transformation_accuracy <- transformation_fc |>
-  accuracy(data = ntl_test) |>
+  accuracy(ntl_train) |>
   select(.model, RMSE, MAE, MAPE) |>
   arrange(RMSE)
+
 ```
 
 ```{r transformation_comparison_table}
@@ -107,7 +113,7 @@ transformation_accuracy |>
   ) |>
   gt() |>
   tab_header(
-    title = "Transformation Forecast Accuracy",
+    title = "Training-Only Cross- Validation Transformation Forecast Accuracy",
     subtitle = "Non-Life-Threatening EMS Incidents: ARIMA (0,1,1)"
   ) |>
   cols_label(
@@ -131,7 +137,7 @@ transformation_accuracy |>
   )
 ```
 
-**Transformation Decision.** The original scale produced the lowest forecast errors (RMSE = 714.84, MAE = 644.52 and MAPE = 5.61%). Therefore, no transformation was applied to the original ARIMA(0,1,1) candidate. This model was retained for comparison in the subsequent validation and tuning experiments.
+**Transformation Decision.** One-week-ahead rolling-origin cross-validation showed similar performance across the original, logarithmic, and square-root transformations. The logarithmic transformation achieved the lowest RMSE (404.66), while the original scale achieved the lowest MAE (281.23). Because the differences were small, the original scale was retained for simplicity and interpretability.
 
 ## Cross-Validation
 
@@ -237,42 +243,62 @@ ntl_cv_accuracy |>
 
 ```{r training-window-models}
 
-ntl_train_recent <- ntl_train |>
-  filter_index("2022 Jan" ~ .)
+# Use the same forecast dates for both training windows
+window_origin_ids <- ntl_cv |>
+  as_tibble() |>
+  group_by(.id) |>
+  summarise(
+    Last_Training_Week = max(Week),
+    .groups = "drop"
+  ) |>
+  filter(Last_Training_Week >= as.Date("2023-01-02")) |>
+  pull(.id)
 
-full_history_fit <- ntl_train |>
+# Full historical training windows
+full_window_cv <- ntl_cv |>
+  filter(.id %in% window_origin_ids)
+
+# Recent training windows: 2022 onward
+recent_window_cv <- full_window_cv |>
+  filter(Week >= as.Date("2022-01-01"))
+
+# Fit ARIMA models to both sets of training windows
+full_history_fit <- full_window_cv |>
   model(
-    Full_History = ARIMA(
-      Incidents ~ pdq(0, 1, 1)
-    )
+    Full_History = ARIMA(Incidents ~ pdq(0, 1, 1))
   )
 
-recent_history_fit <- ntl_train_recent |>
+recent_history_fit <- recent_window_cv |>
   model(
-    Recent_History = ARIMA(
-      Incidents ~ pdq(0, 1, 1)
-    )
+    Recent_History = ARIMA(Incidents ~ pdq(0, 1, 1))
   )
+
 ```
 
 ```{r training-window-forecasts}
 
+
+# Generate one-week-ahead forecasts
 full_history_fc <- full_history_fit |>
-  forecast(new_data = ntl_test)
+  forecast(h = 1)
 
 recent_history_fc <- recent_history_fit |>
-  forecast(new_data = ntl_test)
+  forecast(h = 1)
+
 ```
 
 ```{r training-window-accuracy}
 
+
+# Evaluate both models using training data only
 full_history_accuracy <- full_history_fc |>
-  accuracy(ntl_test) |>
+  accuracy(ntl_train) |>
   select(.model, RMSE, MAE, MAPE)
 
 recent_history_accuracy <- recent_history_fc |>
-  accuracy(ntl_test) |>
+  accuracy(ntl_train) |>
   select(.model, RMSE, MAE, MAPE)
+
 ```
 
 ```{r combine-training-window-results}
@@ -291,7 +317,7 @@ training_window_accuracy <- bind_rows(
 training_window_accuracy |>
   gt() |>
   tab_header(
-    title = "Forecast Accuracy by Training Window",
+    title = "Training-Only Cross Validation Accuracy by Training Window",
     subtitle = "Non-Life-Threatening EMS Incidents: ARIMA (0,1,1)"
   ) |>
   cols_label(
@@ -315,7 +341,7 @@ training_window_accuracy |>
   )
 ```
 
-**Training Window Comparison.** The full-history model performed a little better across the three accuracy measures. Because the differences were small, restricting the training data to 2022 onward did not improve forecast performance.
+**Training Window Comparison.** One-week-ahead rolling-origin cross-validation showed that the full-history ARIMA(0,1,1) model performed slightly better than the recent-history model across all three evaluation metrics. The full-history model achieved a lower RMSE (371.16 versus 389.82), MAE (281.20 versus 287.60), and MAPE (2.21% versus 2.26%). These results suggest that retaining the longer historical training period modestly improved forecast accuracy.
 
 ## Additional Model Validation: Total and Life-Threatening EMS Demand
 
